@@ -734,8 +734,8 @@
                             <td th:text="${#dates.format(job.last_run_date,'dd-MM-yyyy')}"></td>
                             <td th:text="${#dates.format(job.next_run_date,'dd-MM-yyyy')}"></td>
                             <th:block th:switch="${job.entity_flg}">
-                                <td th:case="'N'" style="color: red;">Unverified<span th:if="${#strings.equalsIgnoreCase(job.status,'DELETE')}"> (Delete)</span><span th:if="${#strings.equalsIgnoreCase(job.status,'SUSPEND')}"> (Suspend)</span></td>
-                                <td th:case="*" style="color: green;">Verified<span th:if="${#strings.equalsIgnoreCase(job.status,'SUSPEND')}"> (Suspend)</span></td>
+                                <td th:case="'N'" style="color: red;font-weight: 450">Unverified<span th:if="${#strings.equalsIgnoreCase(job.status,'DELETE')}"> (Delete)</span><span th:if="${#strings.equalsIgnoreCase(job.status,'SUSPEND')}"> (Suspend)</span></td>
+                                <td th:case="*" style="color: green; font-weight: 450">Verified<span th:if="${#strings.equalsIgnoreCase(job.status,'SUSPEND')}"> (Suspend)</span></td>
                             </th:block>
                         </tr>
                     </tbody>

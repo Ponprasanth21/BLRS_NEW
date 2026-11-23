@@ -1446,9 +1446,9 @@
 
 										<th:block th:switch="${userProfile.entity_flg}">
 
-											<td th:case="'Y'" style="color: green; font-weight: bold;">Verified</td>
+											<td th:case="'Y'" style="color: green; font-weight: 450;">Verified</td>
 
-											<td th:case="'N'" style="color: red; font-weight: bold;">UnVerified</td>
+											<td th:case="'N'" style="color: red; font-weight: 450;">UnVerified</td>
 
 										</th:block>
 
@@ -1538,13 +1538,22 @@
 											</div>
 
 											<div th:if="${formmode}=='add'" class="col-sm-3">
+											    <div class="input-group" style="width:100%;">
+											        <input type="text" id="userId" name="userid"
+											            class="form-control form-control-sm"
+											            style="flex:1; min-width:0; border-radius:4px !important;"
+											            autocomplete="off" required />
 
-												<input type="text" id="userId" name="userid"
-
-													class="form-control form-control-sm" style="border-radius:6px;"
-
-													autocomplete="off" required />
-
+											        <div class="input-group-append">
+											            <span class="input-group-text"
+											                style="cursor:pointer; background:transparent; border:none; padding-left:4px; padding-right:4px;"
+											                onclick="document.getElementById('file').click();"
+											                title="Upload Profile Photo">
+											                <i class="fas fa-info-circle"
+											                   style="color:#007bff; font-size:16px;"></i>
+											            </span>
+											        </div>
+											    </div>
 											</div>
 
 											<div th:if="${formmode}!='add'" class="col-sm-3">
@@ -2285,14 +2294,15 @@
 					<div class="col-sm-12"
 					     style="padding-right:2%; padding-left:2%; max-width:100%">
 
-					<div class="entry-box" th:if="${formmode}!='add'">
+					<div class="entry-box">
 						<div class="row formline">
 
 							<label class="col-sm-2">Entry User</label>
 
 							<div class="col-sm-2">
 
-								<input type="text" th:value="${userProfile?.entry_user}" class="form-control form-control-sm" readonly />
+								<input type="text"
+								 th:value="${formmode == 'add' ? session.USERID : userProfile?.entry_user}" class="form-control form-control-sm" readonly />
 
 							</div>
 
