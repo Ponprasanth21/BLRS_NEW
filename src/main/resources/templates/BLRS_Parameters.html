@@ -300,6 +300,17 @@
 							            </div>
 
 							            <div class="modal-body text-center">
+<div class="text-left mb-3" style="border-bottom:1px dashed #cbd5e1;padding-bottom:10px;">
+	<label class="font-weight-bold" style="font-size:0.85rem;" for="emailCustomerId">Customer ID</label>
+	<select class="form-control form-control-sm custom-select custom-select-sm" id="emailCustomerId">
+		<option value="">-- Select Customer ID --</option>
+	</select>
+	<div id="emailCustDetails" class="mt-2" style="display:none;font-size:0.78rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;"></div>
+	<a id="emailPdfLink" href="#" target="_blank" class="btn btn-sm btn-outline-primary mt-2" style="display:none;">
+		<i class="fa fa-file-pdf"></i> Preview PDF attachment
+	</a>
+	<small class="text-muted d-block mt-1">Select a customer to load details from the database and auto-generate the PDF. Or leave blank to send a plain test.</small>
+</div>
 							                <label for="testRecipientEmail">
 							                    Enter recipient email address to send test email:
 							                </label>
@@ -373,6 +384,17 @@
 							            </div>
 
 							            <div class="modal-body text-center">
+<div class="text-left mb-3" style="border-bottom:1px dashed #cbd5e1;padding-bottom:10px;">
+	<label class="font-weight-bold" style="font-size:0.85rem;" for="smsCustomerId">Customer ID</label>
+	<select class="form-control form-control-sm custom-select custom-select-sm" id="smsCustomerId">
+		<option value="">-- Select Customer ID --</option>
+	</select>
+	<div id="smsCustDetails" class="mt-2" style="display:none;font-size:0.78rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;"></div>
+	<a id="smsPdfLink" href="#" target="_blank" class="btn btn-sm btn-outline-primary mt-2" style="display:none;">
+		<i class="fa fa-file-pdf"></i> Preview PDF attachment
+	</a>
+	<small class="text-muted d-block mt-1">Select a customer to load details from the database and auto-generate the PDF. Or leave blank to send a plain test.</small>
+</div>
 							                <label for="testRecipientMobile">
 							                    Enter recipient mobile number to send test SMS:
 							                </label>
@@ -430,6 +452,8 @@
 		}
 
 		$("#confirmTestEmail").on("click", function () {
+		    var custId = $("#emailCustomerId").val();
+		    if (custId) { sendForCustomer("sendCustomerEmail", custId, "#testEmailModal", "#confirmTestEmail", "#btnTestEmail", "BLRS - Email Status"); return; }
 		    var to = $("#testRecipientEmail").val().trim();
 
 		    if (!to) {
@@ -500,6 +524,8 @@
 		}
 
 		$("#confirmTestSms").on("click", function () {
+		    var custId = $("#smsCustomerId").val();
+		    if (custId) { sendForCustomer("sendCustomerSms", custId, "#testSmsModal", "#confirmTestSms", "#btnTestSms", "BLRS - SMS Status"); return; }
 		    var to = $("#testRecipientMobile").val().trim();
 
 		    if (!to) {
@@ -534,6 +560,64 @@
 		        }
 		    });
 		});
+
+		/* ================= Customer ID drop-down (Email / SMS) ================= */
+		var customersLoaded = false;
+		function loadCustomerIds(cb) {
+			if (customersLoaded) { if (cb) cb(); return; }
+			$.getJSON("customerIdList", function (list) {
+				var opts = "";
+				$.each(list, function (i, c) {
+					opts += '<option value="' + $("<div>").text(c.customerId).html() + '">'
+					     + $("<div>").text(c.customerId + (c.name ? " - " + c.name : "")).html() + '</option>';
+				});
+				$("#emailCustomerId, #smsCustomerId").append(opts);
+				customersLoaded = true;
+				if (cb) cb();
+			}).fail(function () { alert("Could not load customer list from the database."); });
+		}
+
+		function onCustomerChange(prefix, targetInput, field) {
+			var id = $("#" + prefix + "CustomerId").val();
+			var box = $("#" + prefix + "CustDetails"), link = $("#" + prefix + "PdfLink");
+			if (!id) { box.hide().empty(); link.hide(); $(targetInput).val("").prop("readonly", false); return; }
+			box.show().text("Loading customer details...");
+			$.getJSON("customerDetails", { customerId: id }, function (d) {
+				var h = "<b>" + $("<div>").text(d.borrowerName).html() + "</b><br>"
+				      + "Account: " + d.accountNumber + " &nbsp;|&nbsp; Scheme: " + d.scheme + "<br>"
+				      + "Email: " + (d.emailId || "<i>not on file</i>") + " &nbsp;|&nbsp; Mobile: " + (d.mobileNo || "<i>not on file</i>") + "<br>"
+				      + "Outstanding: Rs. " + d.outstanding + " &nbsp;|&nbsp; Total Arrears: <b>Rs. " + d.totalArrears + "</b>";
+				box.html(h);
+				$(targetInput).val(d[field] || "").prop("readonly", true);
+				link.attr("href", "customerNoticePdf?customerId=" + encodeURIComponent(id)).show();
+			}).fail(function (xhr) { box.text(xhr.responseText || "Could not load customer."); link.hide(); });
+		}
+
+		$("#emailCustomerId").on("change", function () { onCustomerChange("email", "#testRecipientEmail", "emailId"); });
+		$("#smsCustomerId").on("change", function () { onCustomerChange("sms", "#testRecipientMobile", "mobileNo"); });
+
+		function sendForCustomer(url, custId, modal, confirmBtn, mainBtn, title) {
+			$(confirmBtn).prop("disabled", true).text("Sending...");
+			$.ajax({
+				url: url, type: "POST", data: { customerId: custId },
+				success: function (res) {
+					$(modal).modal("hide");
+					$("#emailResultTitle").text(title);
+					$("#emailResultMessage").text(res);
+					$("#emailResultModal").modal("show");
+				},
+				error: function (xhr) {
+					$(modal).modal("hide");
+					$("#emailResultTitle").text(title);
+					$("#emailResultMessage").text("FAILED: " + (xhr.responseText || "Server error"));
+					$("#emailResultModal").modal("show");
+				},
+				complete: function () { $(confirmBtn).prop("disabled", false).text("Submit"); }
+			});
+		}
+
+		// load the list when either dialog opens
+		$("#testEmailModal, #testSmsModal").on("show.bs.modal", function () { loadCustomerIds(); });
 
 		
 	</script>

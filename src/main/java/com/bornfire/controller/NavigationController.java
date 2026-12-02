@@ -993,6 +993,57 @@ public class NavigationController {
 			return parameterService.testSms(toMobile);
 		}
 
+		// ----- Customer notice (Customer ID drop-down on Email and SMS page) -----
+		@Autowired
+		private com.bornfire.services.BLRS_CustomerNoticeService customerNoticeService;
+
+		@RequestMapping(value = "customerIdList", method = RequestMethod.GET)
+		@ResponseBody
+		public List<java.util.Map<String, String>> customerIdList() {
+			return customerNoticeService.listCustomers();
+		}
+
+		@RequestMapping(value = "customerDetails", method = RequestMethod.GET)
+		@ResponseBody
+		public ResponseEntity<Object> customerDetails(@RequestParam("customerId") String customerId) {
+			java.util.Map<String, Object> d = customerNoticeService.getDetails(customerId);
+			if (d == null) {
+				return ResponseEntity.status(404).body("Customer not found: " + customerId);
+			}
+			return ResponseEntity.ok(d);
+		}
+
+		@RequestMapping(value = "customerNoticePdf", method = RequestMethod.GET)
+		public ResponseEntity<byte[]> customerNoticePdf(@RequestParam("customerId") String customerId) {
+			try {
+				byte[] pdf = customerNoticeService.previewPdf(customerId);
+				if (pdf == null) {
+					return ResponseEntity.status(404).contentType(MediaType.TEXT_PLAIN)
+							.body(("Customer not found: " + customerId).getBytes(StandardCharsets.UTF_8));
+				}
+				return ResponseEntity.ok()
+						.header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"Loan_Account_Notice_" + customerId + ".pdf\"")
+						.contentType(MediaType.APPLICATION_PDF).body(pdf);
+			} catch (Exception e) {
+				return ResponseEntity.status(500).contentType(MediaType.TEXT_PLAIN)
+						.body(("PDF generation failed: " + e.getMessage()).getBytes(StandardCharsets.UTF_8));
+			}
+		}
+
+		@RequestMapping(value = "sendCustomerEmail", method = RequestMethod.POST)
+		@ResponseBody
+		public String sendCustomerEmail(@RequestParam("customerId") String customerId, HttpServletRequest rq) {
+			String loginUser = (String) rq.getSession().getAttribute("USERID");
+			return customerNoticeService.sendEmail(customerId, loginUser != null ? loginUser : "SYSTEM");
+		}
+
+		@RequestMapping(value = "sendCustomerSms", method = RequestMethod.POST)
+		@ResponseBody
+		public String sendCustomerSms(@RequestParam("customerId") String customerId, HttpServletRequest rq) {
+			String loginUser = (String) rq.getSession().getAttribute("USERID");
+			return customerNoticeService.sendSms(customerId, loginUser != null ? loginUser : "SYSTEM");
+		}
+
 		// ----- Reminder -----
 		@RequestMapping(value = "Reminder", method = { RequestMethod.GET, RequestMethod.POST })
 		public String Reminder(@RequestParam(required = false) String formmode, Model md, HttpServletRequest rq) {

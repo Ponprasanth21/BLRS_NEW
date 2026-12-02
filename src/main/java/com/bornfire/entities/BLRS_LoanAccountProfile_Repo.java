@@ -46,4 +46,8 @@ public interface BLRS_LoanAccountProfile_Repo
  	
  	List<BLRS_LoanAccountProfile_Entity>
  	findByOverdueRecordDateIsNotNullOrderByOverdueRecordDateAsc();
+
+ 	// ---- Customer ID drop-down on Parameters > Email and SMS ----
+ 	@Query("SELECT r.customerId, r.borrowerName FROM BLRS_LoanAccountProfile_Entity r WHERE r.customerId IS NOT NULL ORDER BY r.customerId")
+ 	List<Object[]> getCustomerIdNameList();
 }
